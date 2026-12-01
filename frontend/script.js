@@ -1,7 +1,7 @@
 const API_URL="https://skiwaxapp.onrender.com/wax"
-let selectedPlace="SMR" // <-- added
-function goToscreen2(place){ // <-- added place
-  selectedPlace=place // <-- added
+let selectedPlace="" // <-- added empty box to remember the resort
+function goToscreen2(place){ // <-- Added 'place' inside ()
+  selectedPlace=place // <-- added and saved it into the box
   document.getElementById("screen1").style.display="none";
   document.getElementById("screen2").style.display="block";
 }
