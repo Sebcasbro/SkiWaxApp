@@ -6,27 +6,27 @@ app = Flask(__name__)
 CORS(app)
 
 HEADERS = {"User-Agent": "SkiWaxApp (Sebcasbro@users.noreply.github.com)"}
-URL = "https://api.weather.gov/gridpoints/BOU/31,75/forecast/hourly"
 
 
 @app.route("/wax")
 def wax():
     choice = request.args.get("time", "now").strip().lower()
-    return jsonify({"recommendation": main(choice)})
+    place = request.args.get("place", "SMR").strip().upper()
+    return jsonify({"recommendation": main(choice, place)})
 
 
-def main(choice):
-    if choice=="now":
-        index=0
-    elif choice=="tomorrow":
-        index=24
-    elif choice=="3 days":
-        index=72
-    elif choice=="nextweek":
-        index=144
-    elif choice=="later":
-        index=1
-    t = temp(index)
+def main(choice, place):
+    if choice == "now":
+        index = 0
+    elif choice == "tomorrow":
+        index = 24
+    elif choice == "3 days":
+        index = 72
+    elif choice == "nextweek":
+        index = 144
+    else:
+        index = 1
+    t = temp(index, place)
     if t < -10:
         return "Glide: green(swix), blue(Toko) Kick: green(Swix), blue(Toko)"
     elif -10 <= t < -6:
@@ -39,26 +39,43 @@ def main(choice):
         return "Glide: yellow(swix), yellow(Toko) Kick: red/yellow or klister(Swix), yellow or klister(Toko)"
 
 
-def temp(index):
-    x = dewtemp(index)
-    y = (airtemp(index) - 32) * 5 / 9
-    return round(snowtemp(y, x))
+def getlocation(place):
+    SMR = [40.0369, -105.8406]
+    DTR = [39.9547, -105.7878]
+    if place == "DTR":
+        x, y = DTR
+    else:
+        x, y = SMR
+    response = requests.get(f"https://api.weather.gov/points/{x},{y}", headers=HEADERS)
+    o = response.json()
+    office = o["properties"]["gridId"]
+    gridX = o["properties"]["gridX"]
+    gridY = o["properties"]["gridY"]
+    return office, gridX, gridY
 
 
-def dewtemp(index):
-    response = requests.get(URL, headers=HEADERS)
+def dewtemp(index, place):
+    office, gridX, gridY = getlocation(place)
+    response = requests.get(f"https://api.weather.gov/gridpoints/{office}/{gridX},{gridY}/forecast/hourly", headers=HEADERS)
     o = response.json()
     return round(o["properties"]["periods"][index]["dewpoint"]["value"], 2)
 
 
-def airtemp(index):
-    response = requests.get(URL, headers=HEADERS)
+def airtemp(index, place):
+    office, gridX, gridY = getlocation(place)
+    response = requests.get(f"https://api.weather.gov/gridpoints/{office}/{gridX},{gridY}/forecast/hourly", headers=HEADERS)
     o = response.json()
     return o["properties"]["periods"][index]["temperature"]
 
 
 def snowtemp(air, dew):
     return air - ((air - dew) / 3)
+
+
+def temp(index, place):
+    x = dewtemp(index, place)
+    y = (airtemp(index, place) - 32) * 5 / 9
+    return round(snowtemp(y, x))
 
 
 if __name__ == "__main__":
