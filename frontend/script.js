@@ -1,4 +1,4 @@
-const API_URL="https://skiwaxapp.onrender.com"
+const API_URL="https://skiwaxapp.onrender.com/wax"
 function goToscreen2(){
   document.getElementById("screen1").style.display="none";
   document.getElementById("screen2").style.display="block";
@@ -12,5 +12,5 @@ async function doAction(choice){
   document.getElementById("Output").innerText="Loading..."
 let response=await fetch(API_URL+"?time="+choice);
 let data=await response.json();
-document.getElementById("Output").innerText="Wax needed: "+data.results
+document.getElementById("Output").innerText="Wax needed: "+data.recommendation
 }
