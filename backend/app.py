@@ -16,10 +16,16 @@ def wax():
 
 
 def main(choice):
-    if choice == "now":
-        index = 0
+    if choice=="now":
+        index=0
+    elif choice=="tomorrow":
+        index=24
+    elif choice=="3 days":
+        index=72
+    elif choice=="Nextweek":
+        indext=144
     else:
-        index = 1
+        index=1
     t = temp(index)
     if t < -10:
         return "Glide: green(swix), blue(Toko) Kick: green(Swix), blue(Toko)"
