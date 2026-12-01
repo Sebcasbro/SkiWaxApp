@@ -22,15 +22,15 @@ def main(choice):
         index = 1
     t = temp(index)
     if t < -10:
-        return "Glide: green(swix), blue(Toko) kick: green(Swix), blue(Toko)"
+        return "Glide: green(swix), blue(Toko) Kick: green(Swix), blue(Toko)"
     elif -10 <= t < -6:
-        return "Glide: blue(swix), blue/red(Toko) kick: blue(Swix), blue(Toko)"
+        return "Glide: blue(swix), blue/red(Toko) Kick: blue(Swix), blue(Toko)"
     elif -6 <= t < -2:
-        return "Glide: violet(swix), red(Toko) kick: blue extra(Swix), blue/red(Toko)"
+        return "Glide: violet(swix), red(Toko) Kick: blue extra(Swix), blue/red(Toko)"
     elif -2 <= t <= 0:
-        return "Glide: red(swix), yellow(Toko) kick: violet(Swix), red(Toko)"
+        return "Glide: red(swix), yellow(Toko) Kick: violet(Swix), red(Toko)"
     else:
-        return "Glide: yellow(swix), yellow(Toko) kick: red/yellow or klister(Swix), yellow or klister(Toko)"
+        return "Glide: yellow(swix), yellow(Toko) Kick: red/yellow or klister(Swix), yellow or klister(Toko)"
 
 
 def temp(index):
