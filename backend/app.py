@@ -22,9 +22,9 @@ def main(choice):
         index=24
     elif choice=="3 days":
         index=72
-    elif choice=="Nextweek":
-        indext=144
-    else:
+    elif choice=="nextweek":
+        index=144
+    elif choice=="later":
         index=1
     t = temp(index)
     if t < -10:
