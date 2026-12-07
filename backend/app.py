@@ -10,22 +10,14 @@ HEADERS = {"User-Agent": "SkiWaxApp (Sebcasbro@users.noreply.github.com)"}
 
 @app.route("/wax")
 def wax():
-    choice = request.args.get("time", "now").strip().lower()
     place = request.args.get("place", "SMR").strip().upper()
-    return jsonify({"recommendation": main(choice, place)})
+    UserDate = request.args.get("date", "").strip()
+    UserTime = request.args.get("time", "").strip()
+    return jsonify({"recommendation": main(place, UserDate, UserTime)})
 
 
-def main(choice, place):
-    if choice == "now":
-        index = 0
-    elif choice == "tomorrow":
-        index = 24
-    elif choice == "3 days":
-        index = 72
-    elif choice == "nextweek":
-        index = 144
-    else:
-        index = 1
+def main(place, UserDate, UserTime):
+    index = date_time(place, UserDate, UserTime)
     t = temp(index, place)
     if t < -10:
         return "Glide: green(swix), blue(Toko) Kick: green(Swix), blue(Toko)"
@@ -56,14 +48,20 @@ def getlocation(place):
 
 def dewtemp(index, place):
     office, gridX, gridY = getlocation(place)
-    response = requests.get(f"https://api.weather.gov/gridpoints/{office}/{gridX},{gridY}/forecast/hourly", headers=HEADERS)
+    response = requests.get(
+        f"https://api.weather.gov/gridpoints/{office}/{gridX},{gridY}/forecast/hourly",
+        headers=HEADERS,
+    )
     o = response.json()
     return round(o["properties"]["periods"][index]["dewpoint"]["value"], 2)
 
 
 def airtemp(index, place):
     office, gridX, gridY = getlocation(place)
-    response = requests.get(f"https://api.weather.gov/gridpoints/{office}/{gridX},{gridY}/forecast/hourly", headers=HEADERS)
+    response = requests.get(
+        f"https://api.weather.gov/gridpoints/{office}/{gridX},{gridY}/forecast/hourly",
+        headers=HEADERS,
+    )
     o = response.json()
     return o["properties"]["periods"][index]["temperature"]
 
@@ -76,6 +74,22 @@ def temp(index, place):
     x = dewtemp(index, place)
     y = (airtemp(index, place) - 32) * 5 / 9
     return round(snowtemp(y, x))
+
+
+def date_time(place, UserDate, UserTime):
+    office, gridX, gridY = getlocation(place)
+    response = requests.get(
+        f"https://api.weather.gov/gridpoints/{office}/{gridX},{gridY}/forecast/hourly",
+        headers=HEADERS,
+    )
+    o = response.json()
+    for i in range(len(o["properties"]["periods"])):
+        startTime = o["properties"]["periods"][i]["startTime"]
+        date, time = startTime.split("T")
+        time = time[:5]
+        if date == UserDate and time == UserTime:
+            return i
+    return 0
 
 
 if __name__ == "__main__":
