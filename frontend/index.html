@@ -1,20 +1,191 @@
-<div id="screen1">
-  <h1>Wax Calculator</h1>
-  <button onclick="goToscreen2()">SMR</button>
-  <button onclick="goToscreen2()">DTR</button>
-</div>
-<div id="screen2" style="display: none;">
-  <button onclick="goToscreen3('now')">Now</button>
-  <button onclick="goToscreen3('later')">One Hour</button>
-  <button onclick="goToscreen3('tomorrow')">Tomorrow</button>
-  <button onclick="goToscreen3('3 days')">3 Days</button>
-  <button onclick="goToscreen3('nextweek')">Next Week</button>
-  <p id="output"></p>
-</div>
-<div id="screen3" style="display: none;">
-  <h1>Recommended Wax</h1>
-  <p id="Output" style= "font-size: 28px; font-weight: bold; padding: 24px; background-color: #f0f4f8; border-radius: 10px; margin-top: 20px;">Loading...</p>
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nordic Ski Wax Calculator</title>
+  <meta name="description" content="High-contrast, mobile-friendly Nordic ski wax recommendation calculator for Snow Mountain Ranch (SMR) and Devil's Thumb Ranch (DTR)." />
+  <meta property="og:title" content="Nordic Ski Wax Calculator" />
+  <meta property="og:description" content="Get Swix and Toko Glide and Kick wax recommendations for Snow Mountain Ranch and Devil's Thumb Ranch." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-row">
+        <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M4 28L14.5 10L21.5 21.5L25.5 15L32 28H4Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M11 16L14.5 19L18 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-title">Nordic Wax Guide</span>
+      </div>
+      <nav class="step-trail" aria-label="Calculator steps">
+        <span id="stepIndicator1" class="step-item is-active" aria-current="step">1. Center</span>
+        <span class="step-sep" aria-hidden="true">&middot;</span>
+        <span id="stepIndicator2" class="step-item">2. Date &amp; Time</span>
+        <span class="step-sep" aria-hidden="true">&middot;</span>
+        <span id="stepIndicator3" class="step-item">3. Wax Match</span>
+      </nav>
+    </header>
 
-<link rel="stylesheet" href="style.css">
-<script src="script.js"></script>
+    <main class="main-content">
+      <!-- SCREEN 1: RESORT SELECTION -->
+      <section id="screen1" class="screen" aria-labelledby="screen1Heading">
+        <div class="screen-intro">
+          <h1 id="screen1Heading">Wax Calculator</h1>
+          <p class="lead-text">Choose where you are skiing today to check the hourly snow forecast.</p>
+        </div>
+
+        <div class="resort-grid">
+          <button type="button" class="resort-btn" onclick="goToscreen2('SMR')">
+            <span class="resort-code">SMR</span>
+            <span class="resort-name">Snow Mountain Ranch</span>
+            <span class="resort-meta">Granby, CO &middot; 8,700 ft</span>
+            <span class="resort-action">
+              Select Center
+              <svg class="icon-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12H19M13 6L19 12L13 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="resort-btn" onclick="goToscreen2('DTR')">
+            <span class="resort-code">DTR</span>
+            <span class="resort-name">Devil&rsquo;s Thumb Ranch</span>
+            <span class="resort-meta">Tabernash, CO &middot; 8,400 ft</span>
+            <span class="resort-action">
+              Select Center
+              <svg class="icon-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12H19M13 6L19 12L13 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: DATE & HOUR SELECTION -->
+      <section id="screen2" class="screen" style="display: none;" aria-labelledby="screen2Heading">
+        <div class="screen-top-row">
+          <button type="button" class="btn-back" onclick="goToscreen1()">
+            <svg class="icon-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M19 12H5M11 6L5 12L11 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Change Center
+          </button>
+          <p id="selectedPlaceLabel" class="context-meta"></p>
+        </div>
+
+        <div class="screen-intro">
+          <h1 id="screen2Heading">When are you skiing?</h1>
+          <p class="lead-text">Pick a day within the next 7 days and the hour you plan to start.</p>
+        </div>
+
+        <form id="timeForm" class="picker-panel" onsubmit="handleGetWax(event)">
+          <div class="picker-grid">
+            <div class="field-group">
+              <label for="skiDate" class="field-label">Ski Date</label>
+              <input
+                type="date"
+                id="skiDate"
+                name="skiDate"
+                class="field-input"
+                required
+              />
+              <span id="dateHint" class="field-hint">Forecast available for the next 7 days.</span>
+            </div>
+
+            <div class="field-group">
+              <label for="skiTime" class="field-label">Start Hour</label>
+              <div class="select-wrap">
+                <select id="skiTime" name="skiTime" class="field-input field-select" required>
+                  <!-- Populated by script.js with 24-hour HH:00 values -->
+                </select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <span class="field-hint">Local mountain time (hourly forecast).</span>
+            </div>
+          </div>
+
+          <p id="formError" class="inline-error" role="alert" style="display: none;"></p>
+
+          <button type="submit" class="btn-primary">
+            Get Wax Recommendation
+          </button>
+        </form>
+      </section>
+
+      <!-- SCREEN 3: WAX RECOMMENDATION -->
+      <section id="screen3" class="screen" style="display: none;" aria-labelledby="screen3Heading">
+        <div class="screen-intro">
+          <p id="tripSummary" class="context-meta"></p>
+          <h1 id="screen3Heading">Recommended Wax</h1>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingBox" class="status-panel" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <p id="Output" class="loading-title">Loading...</p>
+          <p class="loading-subtext">
+            Checking the mountain forecast. If the server is waking up, this may take 20 to 40 seconds.
+          </p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorBox" class="status-panel status-error" role="alert" style="display: none;">
+          <p id="errorMessage" class="error-title">Could not load wax recommendation.</p>
+          <p class="loading-subtext">Please check your connection or try again in a moment.</p>
+          <button type="button" class="btn-primary" onclick="retryAction()">Try Again</button>
+        </div>
+
+        <!-- Parsed Glide & Kick Wax Cards -->
+        <div id="waxResults" class="wax-grid" style="display: none;">
+          <article class="wax-card">
+            <div class="wax-card-header">
+              <h2 class="wax-card-title">Glide Wax</h2>
+              <p class="wax-card-desc">Tip &amp; tail zones for smooth speed</p>
+            </div>
+            <div id="glideList" class="brand-list"></div>
+          </article>
+
+          <article class="wax-card">
+            <div class="wax-card-header">
+              <h2 class="wax-card-title">Kick Wax</h2>
+              <p class="wax-card-desc">Center grip zone for classic striding</p>
+            </div>
+            <div id="kickList" class="brand-list"></div>
+          </article>
+        </div>
+
+        <!-- Fallback raw text if format differs -->
+        <div id="fallbackBox" class="status-panel" style="display: none;">
+          <p id="fallbackText" class="fallback-text"></p>
+        </div>
+
+        <div class="action-footer">
+          <button type="button" class="btn-secondary" onclick="backToScreen2()">
+            <svg class="icon-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M19 12H5M11 6L5 12L11 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Back to Date &amp; Time
+          </button>
+          <button type="button" class="btn-primary" onclick="startOver()">
+            Start Over
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Forecast powered by National Weather Service hourly snow-temperature model.</p>
+    </footer>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
