@@ -143,12 +143,12 @@
           <button type="button" class="btn-primary" onclick="retryAction()">Try Again</button>
         </div>
 
-        <!-- Parsed Glide & Kick Wax Cards -->
+        <!-- Parsed Glide & Kick Wax Cards (dynamically supports any number of waxes from Python) -->
         <div id="waxResults" class="wax-grid" style="display: none;">
           <article class="wax-card">
             <div class="wax-card-header">
               <h2 class="wax-card-title">Glide Wax</h2>
-              <p class="wax-card-desc">Tip &amp; tail zones for smooth speed</p>
+              <p id="glideDesc" class="wax-card-desc">Tip &amp; tail zones for smooth speed</p>
             </div>
             <div id="glideList" class="brand-list"></div>
           </article>
@@ -156,7 +156,7 @@
           <article class="wax-card">
             <div class="wax-card-header">
               <h2 class="wax-card-title">Kick Wax</h2>
-              <p class="wax-card-desc">Center grip zone for classic striding</p>
+              <p id="kickDesc" class="wax-card-desc">Center grip zone for classic striding</p>
             </div>
             <div id="kickList" class="brand-list"></div>
           </article>
