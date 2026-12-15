@@ -168,49 +168,123 @@ function retryAction() {
   doAction();
 }
 
-/* Map wax color text to a visual swatch class */
+/* Automatically match any wax name to an accessible color swatch */
 function getSwatchClass(waxName) {
   const text = waxName.toLowerCase().replace(/\s*\/\s*/g, "/");
+  if (text.includes("red silver")) return "swatch-red-silver";
   if (text.includes("blue/red")) return "swatch-blue-red";
   if (text.includes("red/yellow")) return "swatch-red-yellow";
+  if (text.includes("light blue")) return "swatch-light-blue";
   if (text.includes("blue extra")) return "swatch-blue-extra";
+  if (text.includes("x-cold") || text.includes("polar")) return "swatch-polar";
+  if (text.includes("black")) return "swatch-black";
   if (text.includes("green")) return "swatch-green";
   if (text.includes("blue")) return "swatch-blue";
-  if (text.includes("violet")) return "swatch-violet";
+  if (text.includes("violet") || text.includes("purple")) return "swatch-violet";
   if (text.includes("red")) return "swatch-red";
   if (text.includes("yellow")) return "swatch-yellow";
+  if (text.includes("orange")) return "swatch-orange";
+  if (text.includes("pink")) return "swatch-pink";
+  if (text.includes("silver")) return "swatch-silver";
+  if (text.includes("white")) return "swatch-white";
+  if (text.includes("gold")) return "swatch-gold";
   return "swatch-default";
 }
 
-/* Cleanly capitalize wax labels like "blue extra" -> "Blue Extra" */
-function formatWaxLabel(raw) {
-  return raw
-    .trim()
-    .replace(/\//g, " / ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase())
-    .replace(/\bOr\b/g, "or");
+/* Parse any wax item dynamically without hardcoding specific waxes:
+   - New format: "Swix V45 Violet Special" -> { brand: "Swix", wax: "V45 Violet Special" }
+   - Multi-word brands (e.g. "Fast Wax Blue") -> { brand: "Fast Wax", wax: "Blue" }
+   - Legacy format: "blue(Swix)" -> { brand: "Swix", wax: "Blue" }
+   - Single-word fallback: "Klister" -> { brand: "", wax: "Klister" } */
+function parseSingleWaxItem(rawItem) {
+  const cleaned = rawItem.trim();
+  if (!cleaned) return null;
+
+  // Support legacy "wax(Brand)" format if encountered
+  const parenMatch = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+  if (parenMatch) {
+    const waxText = parenMatch[1]
+      .trim()
+      .replace(/\//g, " / ")
+      .replace(/\b\w/g, (ch) => ch.toUpperCase())
+      .replace(/\bOr\b/g, "or");
+    const brandRaw = parenMatch[2].trim();
+    const brand =
+      brandRaw.charAt(0).toUpperCase() + brandRaw.slice(1).toLowerCase();
+    return { brand, wax: waxText };
+  }
+
+  // Support multi-word ski wax brands cleanly
+  const twoWordBrandMatch = cleaned.match(/^(Fast Wax|Green Ice)\s+(.+)$/i);
+  if (twoWordBrandMatch) {
+    return {
+      brand: twoWordBrandMatch[1].trim(),
+      wax: twoWordBrandMatch[2].trim(),
+    };
+  }
+
+  // Standard "Brand Wax Name" format (works for Swix, Toko, Rode, Rex, Start, etc.)
+  const firstSpace = cleaned.indexOf(" ");
+  if (firstSpace > 0) {
+    return {
+      brand: cleaned.slice(0, firstSpace).trim(),
+      wax: cleaned.slice(firstSpace + 1).trim(),
+    };
+  }
+
+  return { brand: "", wax: cleaned };
 }
 
-/* Parse "blue(swix), blue/red(Toko)" into structured [{ brand, wax }] items */
-function parseBrandEntries(sectionText) {
-  const parts = sectionText.split(",").map((s) => s.trim()).filter(Boolean);
-  return parts.map((part) => {
-    const match = part.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-    if (match) {
-      const waxText = formatWaxLabel(match[1]);
-      const brandRaw = match[2].trim();
-      const brand =
-        brandRaw.charAt(0).toUpperCase() + brandRaw.slice(1).toLowerCase();
-      return { brand, wax: waxText };
-    }
-    return { brand: "Recommended", wax: formatWaxLabel(part) };
+/* Parse backend string containing any number of "Kick: ..." and "Glide: ..." entries.
+   Adding new ranges in app.py automatically renders here with zero HTML/JS changes. */
+function parseRecommendationString(recommendationText) {
+  const glideEntries = [];
+  const kickEntries = [];
+
+  // Split wherever a new "Glide:" or "Kick:" label begins (handles both comma-separated
+  // lists from the new backend and space-separated sections from older versions)
+  const segments = recommendationText
+    .split(/(?=\b(?:Glide|Kick)\s*:)/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  segments.forEach((segment) => {
+    const match = segment.match(/^(Glide|Kick)\s*:\s*(.+)$/i);
+    if (!match) return;
+
+    const category = match[1].toLowerCase();
+    const body = match[2].replace(/,\s*$/, "").trim();
+
+    body
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .forEach((item) => {
+        const parsed = parseSingleWaxItem(item);
+        if (!parsed) return;
+        if (category === "glide") {
+          glideEntries.push(parsed);
+        } else {
+          kickEntries.push(parsed);
+        }
+      });
   });
+
+  return { glideEntries, kickEntries };
 }
 
 /* Build DOM rows safely without innerHTML injection */
-function renderBrandList(containerId, entries) {
+function renderBrandList(containerId, entries, emptyMessage) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
+
+  if (entries.length === 0) {
+    const emptyEl = document.createElement("p");
+    emptyEl.className = "empty-card-note";
+    emptyEl.textContent = emptyMessage;
+    container.appendChild(emptyEl);
+    return;
+  }
 
   entries.forEach(({ brand, wax }) => {
     const row = document.createElement("div");
@@ -223,36 +297,67 @@ function renderBrandList(containerId, entries) {
     const info = document.createElement("div");
     info.className = "brand-info";
 
-    const brandEl = document.createElement("span");
-    brandEl.className = "brand-label";
-    brandEl.textContent = brand;
+    if (brand) {
+      const brandEl = document.createElement("span");
+      brandEl.className = "brand-label";
+      brandEl.textContent = brand;
+      info.appendChild(brandEl);
+    }
 
     const waxEl = document.createElement("span");
     waxEl.className = "wax-value";
     waxEl.textContent = wax;
-
-    info.appendChild(brandEl);
     info.appendChild(waxEl);
+
     row.appendChild(swatch);
     row.appendChild(info);
     container.appendChild(row);
   });
 }
 
-/* Parse backend string: "Glide: ... Kick: ..." into Glide and Kick cards */
+/* Update card subtitles with dynamic option counts */
+function updateCardDescriptions(glideCount, kickCount) {
+  const glideDesc = document.getElementById("glideDesc");
+  const kickDesc = document.getElementById("kickDesc");
+
+  const glideSuffix =
+    glideCount > 0
+      ? ` · ${glideCount} ${glideCount === 1 ? "option" : "options"}`
+      : "";
+  const kickSuffix =
+    kickCount > 0
+      ? ` · ${kickCount} ${kickCount === 1 ? "option" : "options"}`
+      : "";
+
+  if (glideDesc) {
+    glideDesc.textContent = `Tip & tail zones${glideSuffix}`;
+  }
+  if (kickDesc) {
+    kickDesc.textContent = `Center grip zone${kickSuffix}`;
+  }
+}
+
+/* Render parsed Glide & Kick cards, or fallback cleanly for messages like "No specific wax matched" */
 function renderRecommendation(recommendationText) {
   const waxResults = document.getElementById("waxResults");
   const fallbackBox = document.getElementById("fallbackBox");
   const fallbackText = document.getElementById("fallbackText");
 
-  const match = recommendationText.match(/Glide:\s*(.+?)\s*Kick:\s*(.+)$/i);
+  const { glideEntries, kickEntries } =
+    parseRecommendationString(recommendationText);
 
-  if (match) {
-    const glideEntries = parseBrandEntries(match[1]);
-    const kickEntries = parseBrandEntries(match[2]);
-
-    renderBrandList("glideList", glideEntries);
-    renderBrandList("kickList", kickEntries);
+  if (glideEntries.length > 0 || kickEntries.length > 0) {
+    renderBrandList(
+      "glideList",
+      glideEntries,
+      "No glide wax matched for this snow temperature."
+    );
+    renderBrandList(
+      "kickList",
+      kickEntries,
+      "No kick wax matched for this snow temperature."
+    );
+    updateCardDescriptions(glideEntries.length, kickEntries.length);
 
     fallbackBox.style.display = "none";
     waxResults.style.display = "grid";
