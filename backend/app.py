@@ -19,16 +19,53 @@ def wax():
 def main(place, UserDate, UserTime):
     index = date_time(place, UserDate, UserTime)
     t = temp(index, place)
-    if t < -10:
-        return "Glide: green(swix), blue(Toko) Kick: green(Swix), blue(Toko)"
-    elif -10 <= t < -6:
-        return "Glide: blue(swix), blue/red(Toko) Kick: blue(Swix), blue(Toko)"
-    elif -6 <= t < -2:
-        return "Glide: violet(swix), red(Toko) Kick: blue extra(Swix), blue/red(Toko)"
-    elif -2 <= t <= 0:
-        return "Glide: red(swix), yellow(Toko) Kick: violet(Swix), red(Toko)"
-    else:
-        return "Glide: yellow(swix), yellow(Toko) Kick: red/yellow or klister(Swix), yellow or klister(Toko)"
+    recommendation = []
+
+    # Kick wax (smaller/colder numbers must be on the left)
+    if -30 <= t <= -12:
+        recommendation.append("Kick: Toko X-Cold")
+    if -29.5 <= t <= -11.5:
+        recommendation.append("Kick: Swix V20 Green")
+    if -9.5 <= t <= -7.5:
+        recommendation.append("Kick: Toko Blue")
+    if -29.5 <= t <= -11.5:
+        recommendation.append("Kick: Swix V05 Polar")
+    if -10 <= t <= -2:
+        recommendation.append("Kick: Toko Red")
+    if -10.5 <= t <= 2.5:
+        recommendation.append("Kick: Swix Blue Extra V40")
+    if -6.5 <= t <= -2.5:
+        recommendation.append("Kick: Swix V45 Violet Special")
+    if -2.5 <= t <= -1.5:
+        recommendation.append("Kick: Swix V55 Red Special or Klister")
+    if -1.5 <= t <= 1.5:
+        recommendation.append("Kick: Swix V60 Red Silver or Klister")
+
+    # Glide wax
+    if -30 <= t <= 0:
+        recommendation.append("Glide: Toko Black")
+    if -19.5 <= t <= 11.5:
+        recommendation.append("Glide: Swix Light Blue")
+    if -24 <= t <= -12:
+        recommendation.append("Glide: Toko Blue")
+    if -13.5 <= t <= -7.5:
+        recommendation.append("Glide: Swix Blue")
+    if -16 <= t <= 0:
+        recommendation.append("Glide: Toko Red")
+    if -9.5 <= t <= -3.5:
+        recommendation.append("Glide: Swix Purple")
+    if -6 <= t <= 0:
+        recommendation.append("Glide: Toko Yellow")
+    if -5.5 <= t <= 2.5:
+        recommendation.append("Glide: Swix Red")
+    if -1.5 <= t <= 8.5:
+        recommendation.append("Glide: Swix Yellow")
+
+    if not recommendation:
+        return f"No specific wax matched for {t}°C"
+
+    # Joins the list into a single comma-separated string to match your original API format
+    return ", ".join(recommendation)
 
 
 def getlocation(place):
