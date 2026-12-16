@@ -24,7 +24,7 @@ def main(place, UserDate, UserTime):
     # Kick wax (smaller/colder numbers must be on the left)
     if -30 <= t <= -12:
         recommendation.append("Kick: Toko X-Cold")
-    if -19.5 <= t <= -11.5:
+    if -19.5 <= t <= -9.5:
         recommendation.append("Kick: Swix V20 Green")
     if -9.5 <= t <= -7.5:
         recommendation.append("Kick: Toko Blue")
