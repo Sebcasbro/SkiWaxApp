@@ -9,7 +9,6 @@ let selectedPlace = "";
 let selectedDate = "";
 let selectedTime = "";
 
-/* Format a local Date object as YYYY-MM-DD (avoids UTC timezone shifts) */
 function formatLocalDate(dateObj) {
   const year = dateObj.getFullYear();
   const month = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -17,7 +16,6 @@ function formatLocalDate(dateObj) {
   return `${year}-${month}-${day}`;
 }
 
-/* Format YYYY-MM-DD for friendly display (e.g., "Sun, Dec 6") */
 function formatDisplayDate(isoDate) {
   if (!isoDate) return "";
   const parts = isoDate.split("-");
@@ -33,7 +31,6 @@ function formatDisplayDate(isoDate) {
   });
 }
 
-/* Format "HH:00" as readable 12-hour label + 24-hour reference */
 function formatDisplayTime(hhmm) {
   const hour = parseInt(hhmm.split(":")[0], 10);
   const period = hour >= 12 ? "PM" : "AM";
@@ -41,7 +38,6 @@ function formatDisplayTime(hhmm) {
   return `${hour12}:00 ${period} (${hhmm})`;
 }
 
-/* Initialize date limits (today through +7 days) and hourly dropdown (00:00 to 23:00) */
 function initializePickers() {
   const dateInput = document.getElementById("skiDate");
   const timeSelect = document.getElementById("skiTime");
@@ -72,7 +68,6 @@ function initializePickers() {
   }
 }
 
-/* Update the 1 · 2 · 3 step trail at the top */
 function setStep(stepNumber) {
   for (let i = 1; i <= 3; i++) {
     const el = document.getElementById(`stepIndicator${i}`);
@@ -89,7 +84,6 @@ function setStep(stepNumber) {
   }
 }
 
-/* Screen navigation */
 function showScreen(screenId, stepNumber) {
   document.getElementById("screen1").style.display = "none";
   document.getElementById("screen2").style.display = "none";
@@ -168,7 +162,6 @@ function retryAction() {
   doAction();
 }
 
-/* Automatically match any wax name to an accessible color swatch */
 function getSwatchClass(waxName) {
   const text = waxName.toLowerCase().replace(/\s*\/\s*/g, "/");
   if (text.includes("red silver")) return "swatch-red-silver";
@@ -191,16 +184,10 @@ function getSwatchClass(waxName) {
   return "swatch-default";
 }
 
-/* Parse any wax item dynamically without hardcoding specific waxes:
-   - New format: "Swix V45 Violet Special" -> { brand: "Swix", wax: "V45 Violet Special" }
-   - Multi-word brands (e.g. "Fast Wax Blue") -> { brand: "Fast Wax", wax: "Blue" }
-   - Legacy format: "blue(Swix)" -> { brand: "Swix", wax: "Blue" }
-   - Single-word fallback: "Klister" -> { brand: "", wax: "Klister" } */
 function parseSingleWaxItem(rawItem) {
   const cleaned = rawItem.trim();
   if (!cleaned) return null;
 
-  // Support legacy "wax(Brand)" format if encountered
   const parenMatch = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
   if (parenMatch) {
     const waxText = parenMatch[1]
@@ -214,7 +201,6 @@ function parseSingleWaxItem(rawItem) {
     return { brand, wax: waxText };
   }
 
-  // Support multi-word ski wax brands cleanly
   const twoWordBrandMatch = cleaned.match(/^(Fast Wax|Green Ice)\s+(.+)$/i);
   if (twoWordBrandMatch) {
     return {
@@ -223,7 +209,6 @@ function parseSingleWaxItem(rawItem) {
     };
   }
 
-  // Standard "Brand Wax Name" format (works for Swix, Toko, Rode, Rex, Start, etc.)
   const firstSpace = cleaned.indexOf(" ");
   if (firstSpace > 0) {
     return {
@@ -235,14 +220,10 @@ function parseSingleWaxItem(rawItem) {
   return { brand: "", wax: cleaned };
 }
 
-/* Parse backend string containing any number of "Kick: ..." and "Glide: ..." entries.
-   Adding new ranges in app.py automatically renders here with zero HTML/JS changes. */
 function parseRecommendationString(recommendationText) {
   const glideEntries = [];
   const kickEntries = [];
 
-  // Split wherever a new "Glide:" or "Kick:" label begins (handles both comma-separated
-  // lists from the new backend and space-separated sections from older versions)
   const segments = recommendationText
     .split(/(?=\b(?:Glide|Kick)\s*:)/i)
     .map((s) => s.trim())
@@ -273,7 +254,6 @@ function parseRecommendationString(recommendationText) {
   return { glideEntries, kickEntries };
 }
 
-/* Build DOM rows safely without innerHTML injection */
 function renderBrandList(containerId, entries, emptyMessage) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
@@ -315,7 +295,6 @@ function renderBrandList(containerId, entries, emptyMessage) {
   });
 }
 
-/* Update card subtitles with dynamic option counts */
 function updateCardDescriptions(glideCount, kickCount) {
   const glideDesc = document.getElementById("glideDesc");
   const kickDesc = document.getElementById("kickDesc");
@@ -337,7 +316,6 @@ function updateCardDescriptions(glideCount, kickCount) {
   }
 }
 
-/* Render parsed Glide & Kick cards, or fallback cleanly for messages like "No specific wax matched" */
 function renderRecommendation(recommendationText) {
   const waxResults = document.getElementById("waxResults");
   const fallbackBox = document.getElementById("fallbackBox");
@@ -368,7 +346,6 @@ function renderRecommendation(recommendationText) {
   }
 }
 
-/* Fetch recommendation from live Render Flask backend */
 async function doAction() {
   const loadingBox = document.getElementById("loadingBox");
   const outputEl = document.getElementById("Output");
@@ -410,5 +387,4 @@ async function doAction() {
   }
 }
 
-/* Run picker setup as soon as DOM is ready */
 document.addEventListener("DOMContentLoaded", initializePickers);
