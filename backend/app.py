@@ -44,8 +44,8 @@ def main(place, UserDate, UserTime):
     # Glide wax
     if -30 <= t <= 0:
         recommendation.append("Glide: Toko Black")
-    if -19.5 <= t <= 11.5:
-        recommendation.append("Glide: Swix Light Blue")
+    if -19.5 <= t <= -11.5:
+        recommendation.append("Glide: Swix Turquoise")
     if -24 <= t <= -12:
         recommendation.append("Glide: Toko Blue")
     if -13.5 <= t <= -7.5:
