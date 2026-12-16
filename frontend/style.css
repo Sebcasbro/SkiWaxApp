@@ -1,414 +1,717 @@
-const API_URL = "https://skiwaxapp.onrender.com/wax";
+/* High-Contrast Nordic Winter Theme
+   Designed for outdoor daylight legibility, older adults, and glove-friendly phone use */
 
-const PLACE_NAMES = {
-  SMR: "Snow Mountain Ranch (SMR)",
-  DTR: "Devil's Thumb Ranch (DTR)",
-};
+:root {
+  --bg-canvas: #eef3f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f8fc;
+  --border-color: #c5d2e0;
+  --border-strong: #94a9c0;
 
-let selectedPlace = "";
-let selectedDate = "";
-let selectedTime = "";
+  --ink-primary: #0b1b2b;
+  --ink-secondary: #324960;
+  --ink-muted: #52687e;
 
-/* Format a local Date object as YYYY-MM-DD (avoids UTC timezone shifts) */
-function formatLocalDate(dateObj) {
-  const year = dateObj.getFullYear();
-  const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const day = String(dateObj.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  --accent-navy: #0b3b69;
+  --accent-navy-hover: #07284a;
+  --accent-ice: #e3effa;
+  --focus-ring: #0284c7;
+
+  --error-bg: #fef2f2;
+  --error-border: #dc2626;
+  --error-ink: #991b1b;
+
+  --radius-card: 18px;
+  --radius-control: 14px;
+  --shadow-card: 0 2px 10px rgba(11, 27, 43, 0.06);
+  --transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Format YYYY-MM-DD for friendly display (e.g., "Sun, Dec 6") */
-function formatDisplayDate(isoDate) {
-  if (!isoDate) return "";
-  const parts = isoDate.split("-");
-  const localDate = new Date(
-    Number(parts[0]),
-    Number(parts[1]) - 1,
-    Number(parts[2])
-  );
-  return localDate.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-/* Format "HH:00" as readable 12-hour label + 24-hour reference */
-function formatDisplayTime(hhmm) {
-  const hour = parseInt(hhmm.split(":")[0], 10);
-  const period = hour >= 12 ? "PM" : "AM";
-  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `${hour12}:00 ${period} (${hhmm})`;
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
 }
 
-/* Initialize date limits (today through +7 days) and hourly dropdown (00:00 to 23:00) */
-function initializePickers() {
-  const dateInput = document.getElementById("skiDate");
-  const timeSelect = document.getElementById("skiTime");
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  background-color: var(--bg-canvas);
+  background-image: linear-gradient(180deg, #dde8f3 0%, var(--bg-canvas) 260px);
+}
 
-  const today = new Date();
-  const maxDate = new Date(today);
-  maxDate.setDate(today.getDate() + 7);
+h1,
+h2,
+h3,
+.brand-title,
+.resort-code,
+.wax-value {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
 
-  const todayStr = formatLocalDate(today);
-  const maxDateStr = formatLocalDate(maxDate);
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 18px 36px;
+}
 
-  dateInput.min = todayStr;
-  dateInput.max = maxDateStr;
-  dateInput.value = todayStr;
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-bottom: 18px;
+  margin-bottom: 28px;
+  border-bottom: 1.5px solid var(--border-color);
+}
 
-  const currentHour = String(today.getHours()).padStart(2, "0") + ":00";
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent-navy);
+}
 
-  timeSelect.innerHTML = "";
-  for (let h = 0; h < 24; h++) {
-    const value = String(h).padStart(2, "0") + ":00";
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = formatDisplayTime(value);
-    if (value === currentHour) {
-      option.selected = true;
-    }
-    timeSelect.appendChild(option);
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.step-trail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.step-item {
+  white-space: nowrap;
+}
+
+.step-item.is-active {
+  color: var(--accent-navy);
+  font-weight: 700;
+}
+
+.step-item.is-done {
+  color: var(--ink-secondary);
+}
+
+.step-sep {
+  color: var(--border-strong);
+}
+
+.main-content {
+  flex: 1;
+}
+
+.screen {
+  animation: screenFade 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes screenFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Update the 1 · 2 · 3 step trail at the top */
-function setStep(stepNumber) {
-  for (let i = 1; i <= 3; i++) {
-    const el = document.getElementById(`stepIndicator${i}`);
-    if (!el) continue;
-    el.classList.remove("is-active", "is-done");
-    el.removeAttribute("aria-current");
+.screen-intro {
+  margin-bottom: 28px;
+}
 
-    if (i === stepNumber) {
-      el.classList.add("is-active");
-      el.setAttribute("aria-current", "step");
-    } else if (i < stepNumber) {
-      el.classList.add("is-done");
-    }
+h1 {
+  margin: 0 0 10px;
+  font-size: clamp(32px, 6vw, 44px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+.lead-text {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+  max-width: 58ch;
+}
+
+.context-meta {
+  margin: 0 0 10px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--accent-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.resort-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.resort-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 170px;
+  padding: 26px 24px;
+  text-align: left;
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.resort-btn:hover {
+  border-color: var(--accent-navy);
+  background-color: var(--bg-subtle);
+  transform: translateY(-2px);
+}
+
+.resort-btn:active {
+  transform: scale(0.99);
+  background-color: var(--accent-ice);
+}
+
+.resort-code {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--accent-navy);
+  margin-bottom: 6px;
+}
+
+.resort-name {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-primary);
+  margin-bottom: 6px;
+}
+
+.resort-meta {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  margin-bottom: 20px;
+}
+
+.resort-action {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-navy);
+}
+
+.icon-arrow {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.screen-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 22px;
+}
+
+.screen-top-row .context-meta {
+  margin: 0;
+}
+
+.picker-panel {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 26px 22px;
+}
+
+.picker-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field-label {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.field-input {
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 18px;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+  background-color: var(--bg-subtle);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.field-input:hover {
+  border-color: var(--accent-navy);
+}
+
+.field-input:focus {
+  outline: none;
+  background-color: var(--bg-surface);
+  border-color: var(--accent-navy);
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.25);
+}
+
+.select-wrap {
+  position: relative;
+}
+
+.field-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 54px;
+  cursor: pointer;
+}
+
+.select-chevron {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  color: var(--accent-navy);
+  pointer-events: none;
+}
+
+.field-hint {
+  font-size: 17px;
+  color: var(--ink-muted);
+}
+
+.inline-error {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--error-ink);
+  background-color: var(--error-bg);
+  border: 1.5px solid var(--error-border);
+  border-radius: var(--radius-control);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-primary {
+  width: 100%;
+  min-height: 66px;
+  padding: 16px 28px;
+  font-size: 22px;
+  color: #ffffff;
+  background-color: var(--accent-navy);
+  border: 2px solid var(--accent-navy);
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-navy-hover);
+  border-color: var(--accent-navy-hover);
+}
+
+.btn-primary:active {
+  transform: scale(0.99);
+}
+
+.btn-secondary {
+  width: 100%;
+  min-height: 64px;
+  padding: 15px 24px;
+  font-size: 20px;
+  color: var(--accent-navy);
+  background-color: var(--bg-surface);
+  border: 2px solid var(--accent-navy);
+}
+
+.btn-secondary:hover {
+  background-color: var(--accent-ice);
+}
+
+.btn-secondary:active {
+  transform: scale(0.99);
+}
+
+.btn-back {
+  min-height: 52px;
+  padding: 10px 18px;
+  font-size: 19px;
+  color: var(--accent-navy);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+}
+
+.btn-back:hover {
+  background-color: var(--accent-ice);
+  border-color: var(--accent-navy);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.status-panel {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 36px 24px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.status-error {
+  background-color: var(--error-bg);
+  border-color: var(--error-border);
+}
+
+.spinner {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 18px;
+  border: 4px solid var(--accent-ice);
+  border-top-color: var(--accent-navy);
+  border-radius: 50%;
+  animation: spin 850ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-/* Screen navigation */
-function showScreen(screenId, stepNumber) {
-  document.getElementById("screen1").style.display = "none";
-  document.getElementById("screen2").style.display = "none";
-  document.getElementById("screen3").style.display = "none";
-
-  document.getElementById(screenId).style.display = "block";
-  setStep(stepNumber);
-  window.scrollTo({ top: 0, behavior: "smooth" });
+.loading-title,
+.error-title {
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ink-primary);
 }
 
-function goToscreen1() {
-  showScreen("screen1", 1);
+.error-title {
+  color: var(--error-ink);
 }
 
-function goToscreen2(place) {
-  selectedPlace = place;
-  const label = PLACE_NAMES[place] || place;
-  document.getElementById("selectedPlaceLabel").textContent = label;
-  document.getElementById("formError").style.display = "none";
-  showScreen("screen2", 2);
+.loading-subtext {
+  margin: 0 auto;
+  max-width: 44ch;
+  font-size: 19px;
+  color: var(--ink-secondary);
 }
 
-function backToScreen2() {
-  showScreen("screen2", 2);
+.status-error .btn-primary {
+  margin-top: 22px;
+  max-width: 320px;
 }
 
-function startOver() {
-  selectedPlace = "";
-  selectedDate = "";
-  selectedTime = "";
-  initializePickers();
-  showScreen("screen1", 1);
+.wax-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin-bottom: 28px;
 }
 
-function handleGetWax(event) {
-  event.preventDefault();
-  const dateInput = document.getElementById("skiDate");
-  const timeSelect = document.getElementById("skiTime");
-  const formError = document.getElementById("formError");
+.wax-card {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+}
 
-  const chosenDate = dateInput.value;
-  const chosenTime = timeSelect.value;
+.wax-card-header {
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1.5px solid var(--border-color);
+}
 
-  if (!chosenDate || !chosenTime) {
-    formError.textContent = "Please choose both a date and a start hour.";
-    formError.style.display = "block";
-    return;
+.wax-card-title {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--accent-navy);
+  line-height: 1.2;
+}
+
+.wax-card-desc {
+  margin: 0;
+  font-size: 18px;
+  color: var(--ink-muted);
+}
+
+.brand-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.brand-row-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  background-color: var(--bg-subtle);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-control);
+}
+
+.wax-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  border: 2px solid rgba(11, 27, 43, 0.22);
+}
+
+.brand-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-label {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.wax-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.swatch-polar {
+  background: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 100%);
+}
+
+.swatch-black {
+  background-color: #111827;
+}
+
+.swatch-green {
+  background-color: #15803d;
+}
+
+.swatch-light-blue {
+  background-color: #38bdf8;
+}
+
+.swatch-blue {
+  background-color: #1d4ed8;
+}
+
+.swatch-blue-extra {
+  background-color: #2563eb;
+}
+
+.swatch-blue-red {
+  background: linear-gradient(135deg, #1d4ed8 50%, #dc2626 50%);
+}
+
+.swatch-violet {
+  background-color: #6d28d9;
+}
+
+.swatch-red {
+  background-color: #dc2626;
+}
+
+.swatch-red-silver {
+  background: linear-gradient(135deg, #dc2626 50%, #cbd5e1 50%);
+}
+
+.swatch-red-yellow {
+  background: linear-gradient(135deg, #dc2626 50%, #eab308 50%);
+}
+
+.swatch-yellow {
+  background-color: #eab308;
+}
+
+.swatch-orange {
+  background-color: #ea580c;
+}
+
+.swatch-pink {
+  background-color: #db2777;
+}
+
+.swatch-silver {
+  background-color: #cbd5e1;
+}
+
+.swatch-white {
+  background-color: #f8fafc;
+}
+
+.swatch-gold {
+  background-color: #d97706;
+}
+
+.swatch-default {
+  background-color: #475569;
+}
+
+.empty-card-note {
+  margin: 0;
+  padding: 18px;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  background-color: var(--bg-subtle);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-control);
+}
+
+.fallback-text {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.45;
+}
+
+.action-footer {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.app-footer {
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color);
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+
+.app-footer p {
+  margin: 0;
+}
+
+@media (min-width: 720px) {
+  .app-shell {
+    padding: 32px 32px 48px;
   }
 
-  if (chosenDate < dateInput.min || chosenDate > dateInput.max) {
-    formError.textContent = "Please select a date within the next 7 days.";
-    formError.style.display = "block";
-    return;
+  .resort-grid,
+  .picker-grid,
+  .wax-grid,
+  .action-footer {
+    grid-template-columns: 1fr 1fr;
   }
 
-  formError.style.display = "none";
-  selectedDate = chosenDate;
-  selectedTime = chosenTime;
-  goToscreen3();
-}
-
-function goToscreen3() {
-  const placeText = PLACE_NAMES[selectedPlace] || selectedPlace;
-  const dateText = formatDisplayDate(selectedDate);
-  const timeText = formatDisplayTime(selectedTime).split(" (")[0];
-
-  document.getElementById(
-    "tripSummary"
-  ).textContent = `${placeText} · ${dateText} · ${timeText}`;
-
-  showScreen("screen3", 3);
-  doAction();
-}
-
-function retryAction() {
-  doAction();
-}
-
-/* Automatically match any wax name to an accessible color swatch */
-function getSwatchClass(waxName) {
-  const text = waxName.toLowerCase().replace(/\s*\/\s*/g, "/");
-  if (text.includes("red silver")) return "swatch-red-silver";
-  if (text.includes("blue/red")) return "swatch-blue-red";
-  if (text.includes("red/yellow")) return "swatch-red-yellow";
-  if (text.includes("light blue")) return "swatch-light-blue";
-  if (text.includes("blue extra")) return "swatch-blue-extra";
-  if (text.includes("x-cold") || text.includes("polar")) return "swatch-polar";
-  if (text.includes("black")) return "swatch-black";
-  if (text.includes("green")) return "swatch-green";
-  if (text.includes("blue")) return "swatch-blue";
-  if (text.includes("violet") || text.includes("purple")) return "swatch-violet";
-  if (text.includes("red")) return "swatch-red";
-  if (text.includes("yellow")) return "swatch-yellow";
-  if (text.includes("orange")) return "swatch-orange";
-  if (text.includes("pink")) return "swatch-pink";
-  if (text.includes("silver")) return "swatch-silver";
-  if (text.includes("white")) return "swatch-white";
-  if (text.includes("gold")) return "swatch-gold";
-  return "swatch-default";
-}
-
-/* Parse any wax item dynamically without hardcoding specific waxes:
-   - New format: "Swix V45 Violet Special" -> { brand: "Swix", wax: "V45 Violet Special" }
-   - Multi-word brands (e.g. "Fast Wax Blue") -> { brand: "Fast Wax", wax: "Blue" }
-   - Legacy format: "blue(Swix)" -> { brand: "Swix", wax: "Blue" }
-   - Single-word fallback: "Klister" -> { brand: "", wax: "Klister" } */
-function parseSingleWaxItem(rawItem) {
-  const cleaned = rawItem.trim();
-  if (!cleaned) return null;
-
-  // Support legacy "wax(Brand)" format if encountered
-  const parenMatch = cleaned.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-  if (parenMatch) {
-    const waxText = parenMatch[1]
-      .trim()
-      .replace(/\//g, " / ")
-      .replace(/\b\w/g, (ch) => ch.toUpperCase())
-      .replace(/\bOr\b/g, "or");
-    const brandRaw = parenMatch[2].trim();
-    const brand =
-      brandRaw.charAt(0).toUpperCase() + brandRaw.slice(1).toLowerCase();
-    return { brand, wax: waxText };
+  .picker-panel {
+    padding: 32px;
   }
 
-  // Support multi-word ski wax brands cleanly
-  const twoWordBrandMatch = cleaned.match(/^(Fast Wax|Green Ice)\s+(.+)$/i);
-  if (twoWordBrandMatch) {
-    return {
-      brand: twoWordBrandMatch[1].trim(),
-      wax: twoWordBrandMatch[2].trim(),
-    };
+  .resort-btn {
+    min-height: 210px;
+    padding: 32px 28px;
   }
 
-  // Standard "Brand Wax Name" format (works for Swix, Toko, Rode, Rex, Start, etc.)
-  const firstSpace = cleaned.indexOf(" ");
-  if (firstSpace > 0) {
-    return {
-      brand: cleaned.slice(0, firstSpace).trim(),
-      wax: cleaned.slice(firstSpace + 1).trim(),
-    };
-  }
-
-  return { brand: "", wax: cleaned };
-}
-
-/* Parse backend string containing any number of "Kick: ..." and "Glide: ..." entries.
-   Adding new ranges in app.py automatically renders here with zero HTML/JS changes. */
-function parseRecommendationString(recommendationText) {
-  const glideEntries = [];
-  const kickEntries = [];
-
-  // Split wherever a new "Glide:" or "Kick:" label begins (handles both comma-separated
-  // lists from the new backend and space-separated sections from older versions)
-  const segments = recommendationText
-    .split(/(?=\b(?:Glide|Kick)\s*:)/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  segments.forEach((segment) => {
-    const match = segment.match(/^(Glide|Kick)\s*:\s*(.+)$/i);
-    if (!match) return;
-
-    const category = match[1].toLowerCase();
-    const body = match[2].replace(/,\s*$/, "").trim();
-
-    body
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .forEach((item) => {
-        const parsed = parseSingleWaxItem(item);
-        if (!parsed) return;
-        if (category === "glide") {
-          glideEntries.push(parsed);
-        } else {
-          kickEntries.push(parsed);
-        }
-      });
-  });
-
-  return { glideEntries, kickEntries };
-}
-
-/* Build DOM rows safely without innerHTML injection */
-function renderBrandList(containerId, entries, emptyMessage) {
-  const container = document.getElementById(containerId);
-  container.innerHTML = "";
-
-  if (entries.length === 0) {
-    const emptyEl = document.createElement("p");
-    emptyEl.className = "empty-card-note";
-    emptyEl.textContent = emptyMessage;
-    container.appendChild(emptyEl);
-    return;
-  }
-
-  entries.forEach(({ brand, wax }) => {
-    const row = document.createElement("div");
-    row.className = "brand-row-card";
-
-    const swatch = document.createElement("span");
-    swatch.className = `wax-swatch ${getSwatchClass(wax)}`;
-    swatch.setAttribute("aria-hidden", "true");
-
-    const info = document.createElement("div");
-    info.className = "brand-info";
-
-    if (brand) {
-      const brandEl = document.createElement("span");
-      brandEl.className = "brand-label";
-      brandEl.textContent = brand;
-      info.appendChild(brandEl);
-    }
-
-    const waxEl = document.createElement("span");
-    waxEl.className = "wax-value";
-    waxEl.textContent = wax;
-    info.appendChild(waxEl);
-
-    row.appendChild(swatch);
-    row.appendChild(info);
-    container.appendChild(row);
-  });
-}
-
-/* Update card subtitles with dynamic option counts */
-function updateCardDescriptions(glideCount, kickCount) {
-  const glideDesc = document.getElementById("glideDesc");
-  const kickDesc = document.getElementById("kickDesc");
-
-  const glideSuffix =
-    glideCount > 0
-      ? ` · ${glideCount} ${glideCount === 1 ? "option" : "options"}`
-      : "";
-  const kickSuffix =
-    kickCount > 0
-      ? ` · ${kickCount} ${kickCount === 1 ? "option" : "options"}`
-      : "";
-
-  if (glideDesc) {
-    glideDesc.textContent = `Tip & tail zones${glideSuffix}`;
-  }
-  if (kickDesc) {
-    kickDesc.textContent = `Center grip zone${kickSuffix}`;
+  .wax-card {
+    padding: 30px 28px;
   }
 }
 
-/* Render parsed Glide & Kick cards, or fallback cleanly for messages like "No specific wax matched" */
-function renderRecommendation(recommendationText) {
-  const waxResults = document.getElementById("waxResults");
-  const fallbackBox = document.getElementById("fallbackBox");
-  const fallbackText = document.getElementById("fallbackText");
+@media (prefers-reduced-motion: reduce) {
+  .screen {
+    animation: none;
+  }
 
-  const { glideEntries, kickEntries } =
-    parseRecommendationString(recommendationText);
+  .spinner {
+    animation: none;
+    border-top-color: var(--accent-navy);
+    border-right-color: var(--accent-navy);
+  }
 
-  if (glideEntries.length > 0 || kickEntries.length > 0) {
-    renderBrandList(
-      "glideList",
-      glideEntries,
-      "No glide wax matched for this snow temperature."
-    );
-    renderBrandList(
-      "kickList",
-      kickEntries,
-      "No kick wax matched for this snow temperature."
-    );
-    updateCardDescriptions(glideEntries.length, kickEntries.length);
-
-    fallbackBox.style.display = "none";
-    waxResults.style.display = "grid";
-  } else {
-    waxResults.style.display = "none";
-    fallbackText.textContent = recommendationText;
-    fallbackBox.style.display = "block";
+  .resort-btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-back {
+    transition: none;
   }
 }
-
-/* Fetch recommendation from live Render Flask backend */
-async function doAction() {
-  const loadingBox = document.getElementById("loadingBox");
-  const outputEl = document.getElementById("Output");
-  const errorBox = document.getElementById("errorBox");
-  const errorMessage = document.getElementById("errorMessage");
-  const waxResults = document.getElementById("waxResults");
-  const fallbackBox = document.getElementById("fallbackBox");
-
-  loadingBox.style.display = "block";
-  outputEl.textContent = "Loading...";
-  errorBox.style.display = "none";
-  waxResults.style.display = "none";
-  fallbackBox.style.display = "none";
-
-  const url = `${API_URL}?place=${encodeURIComponent(
-    selectedPlace
-  )}&date=${encodeURIComponent(selectedDate)}&time=${encodeURIComponent(
-    selectedTime
-  )}`;
-
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Server returned status ${response.status}`);
-    }
-    const data = await response.json();
-
-    if (!data || !data.recommendation) {
-      throw new Error("No wax recommendation received.");
-    }
-
-    loadingBox.style.display = "none";
-    renderRecommendation(data.recommendation);
-  } catch (err) {
-    loadingBox.style.display = "none";
-    errorMessage.textContent =
-      "Unable to reach the wax forecast server right now.";
-    errorBox.style.display = "block";
-  }
-}
-
-/* Run picker setup as soon as DOM is ready */
-document.addEventListener("DOMContentLoaded", initializePickers);
